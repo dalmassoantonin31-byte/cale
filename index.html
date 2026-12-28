@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Calé</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icone-180.png"><link rel="apple-touch-icon" href="icone-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Calé"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#000000">
+<style>html{background:#000;color-scheme:dark}body{margin:0;min-height:100dvh;display:grid;place-items:center;color:#fff;font:17px/1.4 -apple-system,system-ui,sans-serif;padding:24px;box-sizing:border-box}form{width:100%;max-width:320px;display:grid;gap:14px;text-align:center}img{width:84px;border-radius:20px;margin:0 auto}h1{font-size:26px;margin:0}p{margin:0;color:#9b9ba2}label{color:#9b9ba2}input,button{font:600 19px -apple-system,system-ui,sans-serif;min-height:52px;border-radius:26px;border:1px solid #2c2c30;background:#161618;color:#fff;text-align:center;width:100%;box-sizing:border-box}button{background:#ff5c3e;color:#000;border:0}button:disabled{opacity:.6}input:focus-visible,button:focus-visible{outline:3px solid #ffc247;outline-offset:2px}#e{color:#ff8a72;min-height:1.4em}[hidden]{display:none!important}</style></head>
+<body><form id="f" hidden><img src="icone-180.png" alt=""><h1>Calé</h1><label for="c">Ton code, une seule fois</label><input id="c" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go"><button id="b">Ouvrir</button><p id="e" role="alert"></p></form>
+<script>
+// La page est chiffrée : sans le code, ce qui est sur GitHub ne se lit pas. La clé reste sur ce téléphone.
+(async () => {
+  const $ = i => document.getElementById(i), M = "cale.cle", b64 = o => btoa(String.fromCharCode(...new Uint8Array(o))), oct = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  let D; const donnees = async () => D ||= new Uint8Array(await (await fetch("cale.bin")).arrayBuffer());
+  const ouvre = async brut => { const d = await donnees(), k = await crypto.subtle.importKey("raw", brut, "AES-GCM", false, ["decrypt"]), z = await crypto.subtle.decrypt({ name: "AES-GCM", iv: d.subarray(16, 28) }, k, d.subarray(28)); return new TextDecoder().decode(z); };
+  const montre = h => { document.open(); document.write(h); document.close(); };
+  let g = null; try { g = localStorage.getItem(M); } catch {}
+  if (g) try { return montre(await ouvre(oct(g))); } catch (e) { if (e.name !== "OperationError") $("e").textContent = "Pas de réseau. Réessaie dans un moment."; }
+  $("f").hidden = false;
+  $("f").onsubmit = async ev => { ev.preventDefault(); $("b").disabled = true; $("e").textContent = ""; try {
+      const c = $("c").value.toUpperCase().replace(/[^A-Z0-9]/g, ""), d = await donnees(), m = await crypto.subtle.importKey("raw", new TextEncoder().encode(c), "PBKDF2", false, ["deriveBits"]), brut = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: d.subarray(0, 16), iterations: 600000 }, m, 256), h = await ouvre(brut);
+      try { localStorage.setItem(M, b64(brut)); } catch {} montre(h);
+    } catch (e) { $("e").textContent = e.name === "OperationError" ? "Ce n'est pas le bon code. Vérifie chaque caractère." : "Ça n'a pas chargé. Vérifie ta connexion."; $("b").disabled = false; } };
+})();
+</script></body></html>
