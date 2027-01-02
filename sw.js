@@ -1,5 +1,8 @@
 // Hors ligne : Calé est gardé sur le téléphone. Ne touche qu'à ses propres fichiers, Déclic est sur le même site.
-const V = "cale-cd2a85c8", CORE = ["./","index.html","cale.bin","manifest.json","c-180.png"];
+const V = "cale-f6309126", CORE = ["./","index.html","cale.bin","manifest.json","c-180.png"];
 self.addEventListener("install", e => e.waitUntil(caches.open(V).then(c => c.addAll(CORE.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith("cale-") && n !== V).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => { const u = new URL(e.request.url); if (e.request.method !== "GET" || u.origin !== location.origin) return; e.respondWith(caches.open(V).then(async c => await c.match(e.request, { ignoreSearch: true }) || (e.request.mode === "navigate" ? await c.match("index.html") : null) || fetch(e.request))); });
+// Une notification arrive, même Calé fermé. La toucher ouvre Calé à la bonne page.
+self.addEventListener("push", e => { let d = {}; try { d = e.data.json(); } catch { } e.waitUntil(self.registration.showNotification(d.t || "Calé", { body: d.c || "", tag: d.id || "cale", icon: "c-180.png", data: { ou: d.ou || "" } })); });
+self.addEventListener("notificationclick", e => { e.notification.close(); const ou = e.notification.data?.ou || ""; e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async L => { const c = L.find(x => x.url.startsWith(self.registration.scope)); if (c) { await c.focus().catch(() => { }); c.postMessage({ cale: "ouvre", ou }); return; } return self.clients.openWindow("./" + (ou ? "?b=" + encodeURIComponent(ou) : "")); })); });
